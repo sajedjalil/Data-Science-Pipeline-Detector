@@ -1,5 +1,7 @@
 import ast
-from src.pipeline.ast_analyzer import Analyzer
+
+from src.ast.ast_analyzer import Analyzer
+from src.ast.ast_frequency_analyzer import Frequency
 from src.utils.file_reader import load_notebook
 
 
@@ -50,6 +52,20 @@ class Parser:
 
         return results
 
+    def ast_parse_frequency(self):
+        cells = load_notebook(self.path)
+        results = []
+        for idx_cell, cell in enumerate(cells):
+            cell = self.__replace_non_parsable_line(cell)
+
+            analyzer = Frequency(self.api_dict_df)
+            analyzer.set_info(idx_cell + 1)
+            analyzer.visit(ast.parse(cell))
+
+            results.extend(analyzer.result_nodes)
+
+        return results
+
     def ast_contains_errors(self) -> bool:
         """
         Check whether notebook file contains any ast parsing issues.
@@ -64,7 +80,7 @@ class Parser:
                 cell = self.__replace_non_parsable_line(cell)
                 analyzer.set_info(idx_cell + 1)
                 analyzer.visit(ast.parse(cell))
-                # pprint(ast.dump(ast.parse(cell)))
+
             except SyntaxError as e:
                 errors = True
             except RecursionError as r:
